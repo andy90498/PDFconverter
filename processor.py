@@ -515,7 +515,8 @@ def compress_file(source: Path, output: Path, quality: int) -> str:
                             im.convert('RGB').save(buffer, 'JPEG', quality=quality, optimize=True)
                         if len(buffer.getvalue()) < len(data['image']):
                             page.replace_image(xref, stream=buffer.getvalue())
-                doc.save(output, garbage=4, deflate=True, encryption=fitz.PDF_ENCRYPT_NONE)
+                # Remove unused image references left by replace_image before saving.
+                doc.save(output, garbage=4, deflate=True, clean=True, encryption=fitz.PDF_ENCRYPT_NONE)
         else:
             with Image.open(source) as im:
                 if getattr(im, 'n_frames', 1) != 1:
