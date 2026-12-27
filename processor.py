@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import math
 import shutil
 import zipfile
 import threading
@@ -13,7 +14,7 @@ from typing import Callable, Iterable
 
 import pymupdf as fitz
 import qrcode
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
 from werkzeug.datastructures import FileStorage
 
 import config
@@ -494,25 +495,50 @@ def create_download_info_image(download_url: str, expires_at: datetime, output_p
     canvas.save(output_path)
 
 
+def pdf_image_targets(doc: fitz.Document, quality: int) -> dict[int, tuple[float, float]]:
+    """Keep enough pixels for the largest placement of each shared image."""
+    dpi = 180 + (quality - 10) * 120 / 85
+    targets = {}
+    for page in doc:
+        for xref in {image[0] for image in page.get_images(full=True) if image[0] > 0}:
+            for _rect, transform in page.get_image_rects(xref, transform=True):
+                width = math.hypot(transform.a, transform.b) * dpi / 72
+                height = math.hypot(transform.c, transform.d) * dpi / 72
+                previous = targets.get(xref, (0, 0))
+                targets[xref] = (max(previous[0], width), max(previous[1], height))
+    return targets
+
+
 def compress_file(source: Path, output: Path, quality: int) -> str:
     """Compress a temporary copy while retaining PDF text and image transparency."""
     import io
     try:
         if source.suffix.lower() == '.pdf':
             with _fitz_lock, fitz.open(source) as doc:
+                targets = pdf_image_targets(doc, quality)
                 seen = set()
                 for page in doc:
                     for image in page.get_images(full=True):
                         xref, mask = image[:2]
-                        if xref in seen or mask:
+                        if xref in seen or mask or xref <= 0 or image[4] == 1:
                             continue
                         seen.add(xref)
                         data = doc.extract_image(xref)
+                        if not data:
+                            continue
                         with Image.open(io.BytesIO(data['image'])) as im:
                             if im.width * im.height < 4096:
                                 continue
+                            im = im.convert('RGB')
+                            target = targets.get(xref, im.size)
+                            scale = min(1, max(target[0] / im.width, target[1] / im.height))
+                            if 0 < scale < .9:
+                                im = im.resize((max(1, math.ceil(im.width * scale)),
+                                                max(1, math.ceil(im.height * scale))), Image.Resampling.LANCZOS)
+                                im = im.filter(ImageFilter.UnsharpMask(radius=.6, percent=100, threshold=3))
                             buffer = io.BytesIO()
-                            im.convert('RGB').save(buffer, 'JPEG', quality=quality, optimize=True)
+                            # Preserve text edges instead of using very low JPEG quality.
+                            im.save(buffer, 'JPEG', quality=max(60, quality), optimize=True, subsampling=0)
                         if len(buffer.getvalue()) < len(data['image']):
                             page.replace_image(xref, stream=buffer.getvalue())
                 # Remove unused image references left by replace_image before saving.
