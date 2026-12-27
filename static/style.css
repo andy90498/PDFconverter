@@ -758,3 +758,10 @@ input[type="password"] {
   border-radius: 12px;
   background: white;
 }
+
+
+/* Compression rows contain text rather than the sortable list's three cells. */
+#compressList li {
+  display: block;
+  overflow-wrap: anywhere;
+}
