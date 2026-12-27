@@ -492,3 +492,46 @@ def create_download_info_image(download_url: str, expires_at: datetime, output_p
     canvas.paste(qr_image, (qr_x, qr_y))
     output_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(output_path)
+
+
+def compress_file(source: Path, output: Path, quality: int) -> str:
+    """Compress a temporary copy while retaining PDF text and image transparency."""
+    import io
+    try:
+        if source.suffix.lower() == '.pdf':
+            with _fitz_lock, fitz.open(source) as doc:
+                seen = set()
+                for page in doc:
+                    for image in page.get_images(full=True):
+                        xref, mask = image[:2]
+                        if xref in seen or mask:
+                            continue
+                        seen.add(xref)
+                        data = doc.extract_image(xref)
+                        with Image.open(io.BytesIO(data['image'])) as im:
+                            if im.width * im.height < 4096:
+                                continue
+                            buffer = io.BytesIO()
+                            im.convert('RGB').save(buffer, 'JPEG', quality=quality, optimize=True)
+                        if len(buffer.getvalue()) < len(data['image']):
+                            page.replace_image(xref, stream=buffer.getvalue())
+                doc.save(output, garbage=4, deflate=True, encryption=fitz.PDF_ENCRYPT_NONE)
+        else:
+            with Image.open(source) as im:
+                if getattr(im, 'n_frames', 1) != 1:
+                    raise ProcessingError('不支援多影格圖片')
+                im = ImageOps.exif_transpose(im)
+                if output.suffix.lower() == '.png':
+                    im.save(output, 'PNG', optimize=True, compress_level=9)
+                else:
+                    im.convert('RGB').save(output, 'JPEG', quality=quality, optimize=True)
+        if output.stat().st_size >= source.stat().st_size and output.suffix.lower() == source.suffix.lower():
+            shutil.copyfile(source, output)
+            return '無法進一步縮小，提供原始內容副本'
+        if output.stat().st_size >= source.stat().st_size:
+            return '轉換後未縮小，請保留原檔或調低品質'
+        return '已試壓縮'
+    except ProcessingError:
+        raise
+    except Exception as exc:
+        raise ProcessingError(f'無法壓縮 {source.name}：檔案無效或格式不支援') from exc

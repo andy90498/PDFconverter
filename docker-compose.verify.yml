@@ -1,0 +1,12 @@
+# Isolated verification only: no production ports, volumes, or network access.
+services:
+  compression-verification:
+    build: .
+    image: pdfconverter:compression-verification
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    volumes:
+      - ./data/docker-verification:/reports
+    command: ["python", "tools/verify_compression.py", "--gunicorn", "--report", "/reports/compression-verification.json"]

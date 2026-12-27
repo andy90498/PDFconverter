@@ -534,3 +534,57 @@ document.querySelector("#processPages").addEventListener("click", async () => {
     progressLabel.textContent = error.message;
   }
 });
+
+
+const compressForm = document.querySelector('#compressForm');
+const compressInput = compressForm.querySelector('input[type=file]');
+const compressSlider = document.querySelector('#compressSlider');
+const compressList = document.querySelector('#compressList');
+const compressButton = compressForm.querySelector('button[type=submit]');
+let compressRevision = 0, compressTimer, compressResult, compressBusy = false;
+function compressionChanged() {
+  compressRevision += 1;
+  compressResult = null;
+  compressButton.disabled = true;
+  document.querySelector('#compressQuality').textContent = compressSlider.value;
+  compressList.replaceChildren();
+  Array.from(compressInput.files).forEach(file => {
+    const row = document.createElement('li');
+    row.textContent = `${file.name} ｜ 原始 ${formatFileSize(file.size)} ｜ 預估：等待試壓縮`;
+    compressList.append(row);
+  });
+  compressList.classList.toggle('empty', !compressInput.files.length);
+  clearTimeout(compressTimer);
+  compressTimer = setTimeout(estimateCompression, 700);
+}
+async function estimateCompression() {
+  if (compressBusy || !compressInput.files.length) return;
+  const revision = compressRevision;
+  compressBusy = true;
+  try {
+    const result = await postForm('/api/compress', new FormData(compressForm));
+    if (revision !== compressRevision) return;
+    compressResult = result;
+    result.compression_rows.forEach((row, index) => {
+      compressList.children[index].textContent = `${compressInput.files[index].name} ｜ 原始 ${formatFileSize(compressInput.files[index].size)} ｜ 預估 ${formatFileSize(row.size)} ｜ ${row.message}`;
+    });
+    compressButton.disabled = false;
+    setProgress(100, '試壓縮完成，可下載結果核對實際大小');
+  } catch (error) {
+    if (revision === compressRevision) {
+      progressLabel.textContent = error.message;
+      for (const row of compressList.children) row.textContent += ` ｜ ${error.message}`;
+    }
+  } finally {
+    compressBusy = false;
+    if (revision !== compressRevision) estimateCompression();
+  }
+}
+compressInput.addEventListener('change', compressionChanged);
+compressSlider.addEventListener('input', compressionChanged);
+compressForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (compressResult) showDownload(compressResult);
+});
+
+document.querySelector('#retryCompression').addEventListener('click', compressionChanged);

@@ -25,6 +25,7 @@
       <button class="tab active" data-panel="pdf-images">PDF 轉圖片</button>
       <button class="tab" data-panel="merge-pdf">合併 PDF</button>
       <button class="tab" data-panel="page-tools">PDF 頁面整理</button>
+      <button class="tab" data-panel="compress">壓縮</button>
       <button class="tab" data-panel="pdf-security">上鎖、解鎖 PDF</button>
     </nav>
 
@@ -199,6 +200,22 @@
           </select></label>
         </div>
         <button type="submit" class="primary">開始處理</button>
+      </form>
+    </section>
+
+    <section id="compress" class="panel">
+      <div class="panel-head"><h2>壓縮圖片與 PDF</h2>
+        <p>在本站試壓縮，不傳送至外部服務。保留您的原檔，另存新副本。</p></div>
+      <form id="compressForm" class="tool-form">
+        <label class="drop-zone"><input type="file" name="files" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" multiple required><span>拖曳圖片或 PDF 到這裡，或點選上傳</span></label>
+        <label class="compression-control">圖片品質 <output id="compressQuality">75</output>
+          <input type="range" id="compressSlider" name="quality" min="10" max="95" value="75">
+          <small>越低壓縮越強、畫質越低；PNG 採無損壓縮，品質滑桿不影響 PNG。</small></label>
+        <p>PDF 保留文字與頁面結構，壓縮內嵌圖片；透明圖片不重壓。加密 PDF 需輸入密碼，輸出為解鎖副本，數位簽章可能失效。</p>
+        <p>下列大小為試壓縮估算，非保證；以實際下載檔案大小為準。多檔 ZIP 大小另計。結果預設保留 72 小時。</p>
+        <ol id="compressList" class="sort-list empty" aria-live="polite"></ol>
+        <button type="button" id="retryCompression" class="ghost">重新估算／重試</button>
+        <button type="submit" class="primary" disabled>下載壓縮結果</button>
       </form>
     </section>
 

@@ -168,6 +168,46 @@ def index():
     return response
 
 
+@app.post('/api/compress')
+def compress_upload():
+    try:
+        quality = int(request.form.get('quality', '75'))
+    except ValueError:
+        raise processor.ProcessingError('品質必須為 10 到 95 的整數')
+    if not 10 <= quality <= 95:
+        raise processor.ProcessingError('品質必須為 10 到 95 的整數')
+    try:
+        job_id, upload_dir, files = prepare_upload('files')
+    except (processor.ProcessingError,):
+        raise
+    except Exception as exc:
+        raise processor.ProcessingError('PDF 無法開啟，請確認檔案內容是否有效') from exc
+    rows, outputs = [], []
+    for item in files:
+        suffix = item.path.suffix.lower()
+        if suffix not in {'.pdf', '.png', '.jpg', '.jpeg', '.heic', '.heif'}:
+            raise processor.ProcessingError('不支援此壓縮格式')
+        ext = suffix if suffix in {'.pdf', '.png'} else '.jpg'
+        out = processor.unique_path(job_path(job_id), processor.clean_stem(item.safe_name) + '_compressed' + ext)
+        note = processor.compress_file(item.path, out, quality)
+        rows.append({'size': out.stat().st_size, 'message': note, 'filename': out.name})
+        outputs.append(out)
+    if len(outputs) == 1:
+        out = outputs[0]
+    else:
+        import zipfile
+        out = job_path(job_id) / 'compressed.zip'
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for path in outputs:
+                archive.write(path, path.name)
+                path.unlink()
+    result_payload(job_id, out, out.name, config.PUBLIC_BASE_URL or request.host_url.rstrip('/'),
+                   resolve_retention_seconds(request.form.get('retention')))
+    write_status(job_id, status='done', progress=100, message='壓縮完成', compression_rows=rows)
+    processor.remove_original_uploads(upload_dir)
+    return jsonify(json.loads(status_path(job_id).read_text(encoding='utf-8')))
+
+
 @app.get("/api/status/<job_id>")
 def status(job_id: str):
     path = status_path(job_id)
