@@ -582,6 +582,7 @@ async function estimateCompression() {
 }
 compressInput.addEventListener('change', compressionChanged);
 compressSlider.addEventListener('input', compressionChanged);
+document.querySelector('#compressRetention').addEventListener('change', compressionChanged);
 compressForm.addEventListener('submit', event => {
   event.preventDefault();
   if (compressResult) showDownload(compressResult);
