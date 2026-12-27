@@ -211,7 +211,7 @@
         <label class="compression-control">圖片品質 <output id="compressQuality">75</output>
           <input type="range" id="compressSlider" name="quality" min="10" max="95" value="75">
           <small>越低壓縮越強；PDF 約採 180～300 DPI，保留文字清晰度。PNG 採無損壓縮，滑桿不影響 PNG。</small></label>
-        <p>PDF 保留原生文字與向量線條，依品質適度縮減高解析度圖片；低解析度不放大，黑白二值與透明圖片不重壓。掃描文字仍可能因壓縮失去細節，建議先下載檢查。加密 PDF 需輸入密碼，輸出為解鎖副本，數位簽章可能失效。</p>
+        <p>品質滑桿只調整 PDF 內可壓縮的圖片；沒有這類圖片的 PDF，大小不會隨滑桿改變，原生文字維持清晰。PDF 保留原生文字與向量線條，依品質適度縮減高解析度圖片；低解析度不放大，黑白二值與透明圖片不重壓。掃描文字仍可能因壓縮失去細節，建議先下載檢查。加密 PDF 需輸入密碼，輸出為解鎖副本，數位簽章可能失效。</p>
         <p>下列大小為試壓縮估算，非保證；以實際下載檔案大小為準。多檔 ZIP 大小另計。結果依下方選擇的時限保留，預設 72 小時。</p>
         <label>保留時限
           <select id="compressRetention" name="retention">
