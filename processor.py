@@ -512,6 +512,7 @@ def pdf_image_targets(doc: fitz.Document, quality: int) -> dict[int, tuple[float
 def compress_file(source: Path, output: Path, quality: int) -> str:
     """Compress a temporary copy while retaining PDF text and image transparency."""
     import io
+    quality_applies = source.suffix.lower() != '.pdf'
     try:
         if source.suffix.lower() == '.pdf':
             with _fitz_lock, fitz.open(source) as doc:
@@ -529,6 +530,7 @@ def compress_file(source: Path, output: Path, quality: int) -> str:
                         with Image.open(io.BytesIO(data['image'])) as im:
                             if im.width * im.height < 4096:
                                 continue
+                            quality_applies = True
                             im = im.convert('RGB')
                             target = targets.get(xref, im.size)
                             scale = min(1, max(target[0] / im.width, target[1] / im.height))
@@ -552,12 +554,13 @@ def compress_file(source: Path, output: Path, quality: int) -> str:
                     im.save(output, 'PNG', optimize=True, compress_level=9)
                 else:
                     im.convert('RGB').save(output, 'JPEG', quality=quality, optimize=True)
+        quality_note = '' if quality_applies else '；此 PDF 沒有可調整的圖片，品質滑桿不影響大小或文字清晰度'
         if output.stat().st_size >= source.stat().st_size and output.suffix.lower() == source.suffix.lower():
             shutil.copyfile(source, output)
-            return '無法進一步縮小，提供原始內容副本'
+            return '無法進一步縮小，提供原始內容副本' + quality_note
         if output.stat().st_size >= source.stat().st_size:
             return '轉換後未縮小，請保留原檔或調低品質'
-        return '已試壓縮'
+        return '已試壓縮' if quality_applies else '已壓縮 PDF 結構' + quality_note
     except ProcessingError:
         raise
     except Exception as exc:
