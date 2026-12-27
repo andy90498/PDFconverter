@@ -25,7 +25,7 @@
       <button class="tab active" data-panel="pdf-images">PDF 轉圖片</button>
       <button class="tab" data-panel="merge-pdf">合併 PDF</button>
       <button class="tab" data-panel="page-tools">PDF 頁面整理</button>
-      <button class="tab" data-panel="compress">壓縮</button>
+      <button class="tab" data-panel="compress">檔案壓縮</button>
       <button class="tab" data-panel="pdf-security">上鎖、解鎖 PDF</button>
     </nav>
 
@@ -204,7 +204,7 @@
     </section>
 
     <section id="compress" class="panel">
-      <div class="panel-head"><h2>壓縮圖片與 PDF</h2>
+      <div class="panel-head"><h2>檔案壓縮</h2>
         <p>在本站試壓縮，不傳送至外部服務。保留您的原檔，另存新副本。</p></div>
       <form id="compressForm" class="tool-form">
         <label class="drop-zone"><input type="file" name="files" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif" multiple required><span>拖曳圖片或 PDF 到這裡，或點選上傳</span></label>
@@ -212,7 +212,18 @@
           <input type="range" id="compressSlider" name="quality" min="10" max="95" value="75">
           <small>越低壓縮越強、畫質越低；PNG 採無損壓縮，品質滑桿不影響 PNG。</small></label>
         <p>PDF 保留文字與頁面結構，壓縮內嵌圖片；透明圖片不重壓。加密 PDF 需輸入密碼，輸出為解鎖副本，數位簽章可能失效。</p>
-        <p>下列大小為試壓縮估算，非保證；以實際下載檔案大小為準。多檔 ZIP 大小另計。結果預設保留 72 小時。</p>
+        <p>下列大小為試壓縮估算，非保證；以實際下載檔案大小為準。多檔 ZIP 大小另計。結果依下方選擇的時限保留，預設 72 小時。</p>
+        <label>保留時限
+          <select id="compressRetention" name="retention">
+            <option value="30m">30 分鐘</option>
+            <option value="1h">1 小時</option>
+            <option value="3h">3 小時</option>
+            <option value="12h">12 小時</option>
+            <option value="24h">24 小時</option>
+            <option value="48h">48 小時</option>
+            <option value="72h" selected>72 小時（預設）</option>
+          </select>
+        </label>
         <ol id="compressList" class="sort-list empty" aria-live="polite"></ol>
         <button type="button" id="retryCompression" class="ghost">重新估算／重試</button>
         <button type="submit" class="primary" disabled>下載壓縮結果</button>
