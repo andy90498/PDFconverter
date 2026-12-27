@@ -2,6 +2,7 @@ services:
   pdfconverter:
     build: .
     image: pdfconverter:latest
+    pull_policy: build
     container_name: pdfconverter
     restart: unless-stopped
     ports:
